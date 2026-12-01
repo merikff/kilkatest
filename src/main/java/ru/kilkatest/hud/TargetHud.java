@@ -135,8 +135,8 @@ context.drawText(
         int r = Math.min(
                 radius,
                 Math.min(width / 2, height / 2)
-        );
-
+        ); //не грусти пупсик
+      
         for (int row = 0; row < height; row++) {
 
             double dy = 0;
