@@ -1,94 +1,193 @@
-context.drawText(
+
+package ru.kilkatest.modules;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.LivingEntity;
+
+import java.util.Locale;
+
+public class TargetHud {
+
+    private final TargetSelector targetSelector;
+
+    private static final int WIDTH = 190;
+    private static final int HEIGHT = 62;
+
+    public TargetHud(TargetSelector targetSelector) {
+        this.targetSelector = targetSelector;
+    }
+
+    public void render(DrawContext context) {
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.player == null || mc.world == null) {
+            return;
+        }
+
+        LivingEntity target = targetSelector.getTarget();
+
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+
+        int screenWidth = mc.getWindow().getScaledWidth();
+        int screenHeight = mc.getWindow().getScaledHeight();
+
+        int x = (screenWidth - WIDTH) / 2;
+        int y = screenHeight / 2 + 25;
+
+        float health = target.getHealth();
+        float maxHealth = target.getMaxHealth();
+        float absorption = target.getAbsorptionAmount();
+
+        if (maxHealth <= 0) {
+            return;
+        }
+
+        float healthPercent = clamp(health / maxHealth);
+        float absorptionPercent = clamp(absorption / maxHealth);
+
+        int healthColor = getHealthColor(healthPercent);
+
+        int backgroundColor = 0xD9161922;
+        int barBackground = 0xFF353945;
+        int whiteColor = 0xFFFFFFFF;
+        int goldColor = 0xFFFFC94A;
+
+        // Основной фон
+        rounded(
+                context,
+                x, y,
+                WIDTH, HEIGHT,
+                7,
+                backgroundColor
+        );
+
+        // Имя цели
+        String targetName = target.getName().getString();
+
+        context.drawTextWithShadow(
+                mc.textRenderer,
+                targetName,
+                x + 12,
+                y + 9,
+                whiteColor
+        );
+
+        // Текущее здоровье
+        String healthText = String.format(
+                Locale.ROOT,
+                "%.1f / %.1f HP",
+                health,
+                maxHealth
+        );
+
+        context.drawTextWithShadow(
+                mc.textRenderer,
+                healthText,
+                x + 12,
+                y + 25,
+                healthColor
+        );
+
+        // Поглощение
+        if (absorption > 0) {
+
+            String absorptionText = String.format(
+                    Locale.ROOT,
+                    "+%.1f Absorption",
+                    absorption
+            );
+
+            context.drawTextWithShadow(
                     mc.textRenderer,
-                    String.format(
-                            Locale.ROOT,
-                            "+%.1f Absorption",
-                            absorption
-                    ),
-                    x + 103,
-                    y + 24,
-                    goldColor,
-                    true
+                    absorptionText,
+                    x + 105,
+                    y + 25,
+                    goldColor
             );
         }
 
-        // Фон HP
+        // Фон полоски HP
         rounded(
                 context,
-                x + 48, y + 40,
-                118, 6,
+                x + 12,
+                y + 43,
+                166,
+                6,
                 3,
-                barColor
+                barBackground
         );
 
         // Полоска HP
-        int healthWidth =
-                Math.round(118 * healthPercent);
+        int healthWidth = Math.round(166 * healthPercent);
 
         if (healthWidth > 0) {
-
             rounded(
                     context,
-                    x + 48, y + 40,
-                    healthWidth, 6,
+                    x + 12,
+                    y + 43,
+                    healthWidth,
+                    6,
                     3,
                     healthColor
             );
         }
 
-        // Фон золотого здоровья
-        rounded(
-                context,
-                x + 48, y + 51,
-                118, 4,
-                2,
-                barColor
-        );
+        // Полоска Absorption
+        if (absorption > 0) {
 
-        // Золотая полоска
-        int absorptionWidth =
-                Math.round(118 * absorptionPercent);
-
-        if (absorptionWidth > 0) {
-
-            rounded(
-                    context,
-                    x + 48, y + 51,
-                    absorptionWidth, 4,
-                    2,
-                    goldColor
+            int absorptionWidth = Math.round(
+                    166 * absorptionPercent
             );
+
+            if (absorptionWidth > 0) {
+                rounded(
+                        context,
+                        x + 12,
+                        y + 53,
+                        absorptionWidth,
+                        3,
+                        1,
+                        goldColor
+                );
+            }
         }
     }
 
-    // Градиент HP: красный -> жёлтый -> зелёный
+    private static float clamp(float value) {
+        return Math.max(0.0f, Math.min(1.0f, value));
+    }
+
+    // Красный -> жёлтый -> зелёный
     private static int getHealthColor(float percent) {
 
-        percent = Math.max(0, Math.min(1, percent));
+        percent = clamp(percent);
 
         if (percent < 0.5f) {
             return interpolate(
                     0xFFFF4545,
                     0xFFFFC94A,
-                    percent * 2f
+                    percent * 2.0f
             );
         }
 
         return interpolate(
                 0xFFFFC94A,
                 0xFF45D483,
-                (percent - 0.5f) * 2f
+                (percent - 0.5f) * 2.0f
         );
     }
 
-    // Смешивание двух цветов
     private static int interpolate(
             int color1,
             int color2,
             float progress
     ) {
 
-        progress = Math.max(0, Math.min(1, progress));
+        progress = clamp(progress);
 
         int r1 = (color1 >> 16) & 255;
         int g1 = (color1 >> 8) & 255;
@@ -103,18 +202,6 @@ context.drawText(
         int b = (int) (b1 + (b2 - b1) * progress);
 
         return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    // Управление прозрачностью
-    private static int alpha(int color, float opacity) {
-
-        int originalAlpha = (color >>> 24) & 255;
-
-        int newAlpha = Math.round(
-                originalAlpha * opacity
-        );
-
-        return (color & 0x00FFFFFF) | (newAlpha << 24);
     }
 
     // Скруглённый прямоугольник
@@ -135,8 +222,8 @@ context.drawText(
         int r = Math.min(
                 radius,
                 Math.min(width / 2, height / 2)
-        ); //не грусти пупсик
-      
+        );
+
         for (int row = 0; row < height; row++) {
 
             double dy = 0;
@@ -144,12 +231,15 @@ context.drawText(
 
             if (row < r) {
                 dy = r - row - 0.5;
+
                 inset = (int) Math.ceil(
                         r - Math.sqrt(r * r - dy * dy)
                 );
 
             } else if (row >= height - r) {
+
                 dy = row - (height - r) + 0.5;
+
                 inset = (int) Math.ceil(
                         r - Math.sqrt(r * r - dy * dy)
                 );
