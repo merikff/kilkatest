@@ -8,7 +8,7 @@ public class TargetSelector {
 
     private LivingEntity target;
 
-    private double range = 4.0;
+    private double range = 5.0;
 
     public void update() {
         MinecraftClient mc = MinecraftClient.getInstance();
