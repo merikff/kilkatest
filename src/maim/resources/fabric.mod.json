@@ -1,1 +1,22 @@
-
+{
+  "schemaVersion": 1,
+  "id": "kilkatest",
+  "version": "${version}",
+  "name": "KilkaTest",
+  "description": "Educational Fabric client mod.",
+  "authors": [
+    "KilkaTest"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "ru.kilkatest.KilkaTest"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
